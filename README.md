@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | [`investment`](tools/investment) | Web、CLI | DCF 与 WACC 估值工具 |
 | [`alfred-chrome-history`](tools/alfred-chrome-history) | Alfred Workflow | 搜索 Chrome 历史记录 |
+| [`alfred-super-tools`](tools/alfred-super-tools) | Alfred Workflow | 统一构建发布的效率工具集合，当前包含 OTP 与时间戳工具 |
 
 ## 仓库结构
 

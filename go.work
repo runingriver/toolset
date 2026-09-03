@@ -2,5 +2,6 @@ go 1.20
 
 use (
 	./tools/alfred-chrome-history
+	./tools/alfred-super-tools
 	./tools/investment
 )
