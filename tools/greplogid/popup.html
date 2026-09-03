@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="filter-section">
+      <h3>域名匹配</h3>
+      <div id="urlRulesContainer">
+        <div class="rule-row">
+          <input type="text" class="url-rule" placeholder="输入URL规则">
+          <button class="delete-rule">删除</button>
+        </div>
+      </div>
+      <div class="rules-buttons">
+        <button id="addRule">添加规则</button>
+        <button id="saveRules">保存规则</button>
+      </div>
+      
+      <h3>URL路径匹配</h3>
+      <div id="keywordsContainer">
+        <div class="keyword-row">
+          <input type="text" class="keyword-rule" placeholder="输入关键字">
+          <button class="delete-keyword">删除</button>
+        </div>
+      </div>
+      <div class="rules-buttons">
+        <button id="addKeyword">添加规则</button>
+        <button id="saveKeywords">保存规则</button>
+      </div>
+    </div>
+    <div class="requests-section">
+      <div class="requests-header">
+        <h3>请求列表</h3>
+        <button id="clearRequests" class="clear-btn">清空</button>
+      </div>
+      <div id="requestsList"></div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html> 
