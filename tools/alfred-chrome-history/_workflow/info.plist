@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>com.hzz.alfred.chrome-history</string>
+	<key>category</key>
+	<string>Internet</string>
+	<key>connections</key>
+	<dict>
+		<key>50B0CD10-4D52-4898-9C05-DD3A34A829C3</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>095A2E45-4212-4924-9886-EEB44BED9CA8</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>96E9ABD0-1BC6-4970-A6BF-3A382210E13E</string>
+				<key>modifiers</key>
+				<integer>524288</integer>
+				<key>modifiersubtext</key>
+				<string>复制 URL 到剪贴板</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>hzz</string>
+	<key>description</key>
+	<string>智能搜索 Chrome 浏览历史</string>
+	<key>disabled</key>
+	<false/>
+	<key>name</key>
+	<string>Chrome History Plus</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<true/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>127</integer>
+				<key>keyword</key>
+				<string>ch</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<false/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>1</integer>
+				<key>runningsubtext</key>
+				<string>正在搜索 Chrome 历史记录…</string>
+				<key>script</key>
+				<string>./chrome-history-plus "$@"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>subtext</key>
+				<string>按标题、域名和 URL 搜索</string>
+				<key>title</key>
+				<string>Chrome History Plus</string>
+				<key>type</key>
+				<integer>0</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>50B0CD10-4D52-4898-9C05-DD3A34A829C3</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>browser</key>
+				<string>com.google.Chrome</string>
+				<key>spaces</key>
+				<string></string>
+				<key>url</key>
+				<string>{query}</string>
+				<key>utf8</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.openurl</string>
+			<key>uid</key>
+			<string>095A2E45-4212-4924-9886-EEB44BED9CA8</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>autopaste</key>
+				<false/>
+				<key>clipboardtext</key>
+				<string>{query}</string>
+				<key>ignoredynamicplaceholders</key>
+				<false/>
+				<key>transient</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.output.clipboard</string>
+			<key>uid</key>
+			<string>96E9ABD0-1BC6-4970-A6BF-3A382210E13E</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+	</array>
+	<key>readme</key>
+	<string># Chrome History Plus
+
+输入 ch 关键词智能搜索 Chrome 浏览历史。
+
+## 操作
+
+- 回车：使用 Google Chrome 打开
+- Option + 回车：复制 URL
+- Command + C：复制 URL
+- Shift 或 Command + Y：快速预览
+
+## 配置
+
+- CHROME_PROFILE：Profile 目录名称或绝对路径，默认 Default
+- LIMIT：最多返回多少条，默认 50，最大 200
+- ENABLE_FAVICONS：是否尝试显示网站图标，默认 true；失败时自动使用 Chrome 图标
+- SNAPSHOT_TTL_SECONDS：快照刷新间隔，默认 120 秒
+- FAVICON_SNAPSHOT_TTL_DAYS：Favicons 数据库复制尝试间隔，默认 10 天
+
+如果提示没有权限，请在 macOS「系统设置 → 隐私与安全性」中允许 Alfred 访问相关文件。</string>
+	<key>variables</key>
+	<dict>
+		<key>CHROME_PROFILE</key>
+		<string>Default</string>
+		<key>ENABLE_FAVICONS</key>
+		<string>true</string>
+		<key>FAVICON_SNAPSHOT_TTL_DAYS</key>
+		<string>10</string>
+		<key>LIMIT</key>
+		<string>50</string>
+		<key>SNAPSHOT_TTL_SECONDS</key>
+		<string>120</string>
+	</dict>
+	<key>uidata</key>
+	<dict>
+		<key>095A2E45-4212-4924-9886-EEB44BED9CA8</key>
+		<dict>
+			<key>xpos</key>
+			<integer>320</integer>
+			<key>ypos</key>
+			<integer>50</integer>
+		</dict>
+		<key>50B0CD10-4D52-4898-9C05-DD3A34A829C3</key>
+		<dict>
+			<key>xpos</key>
+			<integer>70</integer>
+			<key>ypos</key>
+			<integer>50</integer>
+		</dict>
+		<key>96E9ABD0-1BC6-4970-A6BF-3A382210E13E</key>
+		<dict>
+			<key>xpos</key>
+			<integer>320</integer>
+			<key>ypos</key>
+			<integer>210</integer>
+		</dict>
+	</dict>
+	<key>variablesdontexport</key>
+	<array/>
+	<key>version</key>
+	<string>2.3.0</string>
+</dict>
+</plist>

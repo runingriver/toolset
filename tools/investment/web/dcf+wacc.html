@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>估值工具面板</title>
+  <style>
+    :root {
+      --bg: #f5f6fa;
+      --card-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-soft: #e0ecff;
+      --border: #e5e7eb;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --success: #16a34a;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 16px 32px;
+    }
+
+    .page-header {
+      margin-bottom: 16px;
+    }
+
+    .page-title {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      gap: 4px;
+    }
+
+    .tab-button {
+      padding: 8px 14px;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 500;
+      background: #eef2ff;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 16px 18px;
+    }
+
+    .card-header {
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .accordion {
+      margin-bottom: 16px;
+    }
+
+    .accordion-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .accordion-content {
+      margin-top: 10px;
+      display: none;
+    }
+
+    .accordion.open .accordion-content {
+      display: block;
+    }
+
+    .formula-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .formula-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .formula-card {
+      padding: 10px 12px;
+      background: #f9fafb;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .formula-title {
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .formula-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+    }
+
+    .layout-main {
+      display: grid;
+      gap: 16px;
+    }
+
+    @media (min-width: 992px) {
+      .layout-main {
+        grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+      }
+    }
+
+    .section-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .section-grid.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .section-grid.three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .field-input-wrapper {
+      position: relative;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 8px 30px 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+    }
+
+    .field-unit {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .total-value {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      background: #f9fafb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .total-value-main {
+      font-weight: 500;
+    }
+
+    .total-value-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .total-value-number {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .result-card {
+      position: relative;
+      overflow: hidden;
+      background: #eef2ff;
+      border-color: #c7d2fe;
+    }
+
+    .result-main {
+      margin-bottom: 12px;
+    }
+
+    .result-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .result-value {
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+
+    .result-list {
+      font-size: 13px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .result-key {
+      color: var(--text-muted);
+    }
+
+    .result-subgrid {
+      margin-top: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .result-subcard {
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      background: #f9fafb;
+      font-size: 11px;
+    }
+
+    .result-subtitle {
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .result-subvalue {
+      font-weight: 600;
+    }
+
+    .help-card-title {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .help-main-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .help-text {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .placeholder {
+      min-height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 0;
+    }
+
+    .field-input.invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.15);
+    }
+    .alert {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--danger);
+      background: #fee2e2;
+      color: var(--danger);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="page-header">
+      <h1 class="page-title">估值工具面板</h1>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-button active" data-target="panel-fcf">DCF 计算</button>
+      <button class="tab-button" data-target="panel-wacc">WACC 计算</button>
+      <button class="tab-button" data-target="panel-stock">股票信息</button>
+    </nav>
+
+    <section id="panel-wacc" class="panel">
+      <div class="card accordion" id="formulaAccordion">
+        <div class="accordion-header">
+          <span>计算公式与原理</span>
+          <span id="formulaToggleText">展开</span>
+        </div>
+        <div class="accordion-content">
+          <div class="formula-grid">
+            <div class="formula-card">
+              <div class="formula-title">WACC (加权平均资本成本)</div>
+              <div class="formula-text">
+                WACC = E / V × Re + D / V × Rd × (1 - T)
+              </div>
+              <div style="margin-top:4px;font-size:11px;color:var(--text-muted);">
+                其中 V = E + D
+              </div>
+            </div>
+            <div class="formula-card">
+              <div class="formula-title">CAPM (资本资产定价模型)</div>
+              <div class="formula-text">
+                Re = Rf + β × (Rm - Rf)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layout-main">
+        <div class="section-left">
+          <div class="card" style="border-left: 3px solid var(--primary); margin-bottom: 16px;">
+            <div class="card-header">
+              <div class="card-title">资本结构 (Capital Structure)</div>
+              <div class="card-subtitle">输入企业的权益和债务规模</div>
+            </div>
+            <div class="section-grid three">
+              <div class="field">
+                <label class="field-label" for="marketCapInput">权益价值 (E) (市值)</label>
+                <div class="field-input-wrapper">
+                  <input id="marketCapInput" class="field-input" type="number" value="1000" data-field="marketCap" />
+                  <span class="field-unit">亿</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="debtValueInput">有息债务价值 (D)</label>
+                <div class="field-input-wrapper">
+                  <input id="debtValueInput" class="field-input" type="number" min="0" step="0.01" value="500" data-field="debtValue" />
+                  <span class="field-unit">亿</span>
+                </div>
+              </div>
+            </div>
+            <div class="total-value">
+              <div>
+                <div class="total-value-main">总价值 (V) = E + D</div>
+                <div class="total-value-sub">用于计算权重 E/V 和 D/V</div>
+              </div>
+              <div>
+                <span class="total-value-number" id="totalValueDisplay">1500</span>
+                <span style="font-size:11px;color:var(--text-muted);margin-left:2px;">亿</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="border-left:3px solid #3b82f6; margin-bottom: 16px;">
+            <div class="card-header">
+              <div class="card-title">权益成本 (Cost of Equity - CAPM)</div>
+              <div class="card-subtitle">基于 CAPM 模型计算股东要求回报率</div>
+            </div>
+            <div class="section-grid three">
+              <div class="field">
+                <label class="field-label" for="riskFreeRateInput">无风险利率 (Rf)</label>
+                <div class="field-input-wrapper">
+                  <input id="riskFreeRateInput" class="field-input" type="number" value="3" data-field="riskFreeRate" />
+                  <span class="field-unit">%</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="betaInput">Beta 系数 (β)</label>
+                <input id="betaInput" class="field-input" type="number" step="0.01" value="1.2" data-field="beta" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="marketReturnInput">市场预期回报 (Rm)</label>
+                <div class="field-input-wrapper">
+                  <input id="marketReturnInput" class="field-input" type="number" value="8" data-field="marketReturn" />
+                  <span class="field-unit">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="border-left:3px solid #22c55e;">
+            <div class="card-header">
+              <div class="card-title">债务成本 (Cost of Debt)</div>
+              <div class="card-subtitle">计算税后债务成本</div>
+            </div>
+            <div class="section-grid two">
+              <div class="field">
+                <label class="field-label" for="costOfDebtInput">债务利率 (Rd)</label>
+                <div class="field-input-wrapper">
+                  <input id="costOfDebtInput" class="field-input" type="number" min="0" step="0.01" value="5" data-field="costOfDebt" />
+                  <span class="field-unit">%</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="taxRateInput">有效税率 (T)</label>
+                <div class="field-input-wrapper">
+                  <input id="taxRateInput" class="field-input" type="number" min="0" max="100" step="0.01" value="25" data-field="taxRate" />
+                  <span class="field-unit">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="section-right">
+          <div class="card result-card" style="margin-bottom: 16px;">
+            <div class="card-header result-main">
+              <div class="card-title">计算结果</div>
+              <div class="result-label">WACC (加权平均资本成本)</div>
+              <div class="result-value" id="waccDisplay">0.00%</div>
+            </div>
+            <div class="divider"></div>
+            <div class="result-list">
+              <div class="result-item">
+                <span class="result-key">权益成本 (Re)</span>
+                <span id="costOfEquityDisplay">0.00%</span>
+              </div>
+              <div class="result-item">
+                <span class="result-key">税后债务成本</span>
+                <span id="afterTaxDebtDisplay">0.00%</span>
+              </div>
+            </div>
+            <div class="result-subgrid">
+              <div class="result-subcard">
+                <div class="result-subtitle">权益权重 (E/V)</div>
+                <div class="result-subvalue" id="weightEquityDisplay">0.0%</div>
+              </div>
+              <div class="result-subcard">
+                <div class="result-subtitle">债务权重 (D/V)</div>
+                <div class="result-subvalue" id="weightDebtDisplay">0.0%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="help-card-title">参数说明</div>
+            <div id="helpTitle" class="help-main-title">权益价值 (E) (市值)</div>
+            <div id="helpText" class="help-text">
+              公司的市场价值，通常用总市值表示。公式：股价 × 总股本。
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="panel-fcf" class="panel active">
+      <div class="card accordion" id="dcfFormulaAccordion" style="margin-bottom:16px;">
+        <div class="accordion-header">
+          <span>计算公式与原理</span>
+          <span id="dcfFormulaToggleText">展开</span>
+        </div>
+        <div class="accordion-content">
+          <div class="formula-grid">
+            <div class="formula-card">
+              <div class="formula-title">DCF 核心公式</div>
+              <div class="formula-text">Firm = Σ FCF_t/(1+r)^t + TV/(1+r)^N</div>
+              <div style="margin-top:4px;font-size:11px;color:var(--text-muted);">TV = FCF_N × (1 + gp) / (r − gp)</div>
+            </div>
+            <div class="formula-card">
+              <div class="formula-title">FCF 预测</div>
+              <div class="formula-text">FCF_t = FCF_{t-1} × (1 + g)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+        <div class="section-left">
+          <div class="card" style="border-left:3px solid var(--primary); margin-bottom:16px;">
+          <div class="card-header">
+            <div class="card-title">DCF 参数</div>
+            <div class="card-subtitle">输入计算所需的基础参数</div>
+          </div>
+          <div class="section-grid three">
+          <div class="field">
+            <label class="field-label" for="dcfFcfInput">下一年自由现金流</label>
+            <div class="field-input-wrapper">
+              <input id="dcfFcfInput" class="field-input" type="number" step="0.0001" min="0" value="50" data-dcf="fcf" />
+              <span class="field-unit">亿</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="dcfSharesInput">总股本</label>
+            <div class="field-input-wrapper">
+              <input id="dcfSharesInput" class="field-input" type="number" step="0.0001" min="0" value="100" data-dcf="shares" />
+              <span class="field-unit">亿股</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="dcfDiscountRateInput">贴现率 (WACC)</label>
+            <div class="field-input-wrapper">
+              <input id="dcfDiscountRateInput" class="field-input" type="number" step="0.0001" value="8" data-dcf="r" />
+              <span class="field-unit">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="dcfGpInput">永续增长率 (gp)</label>
+            <div class="field-input-wrapper">
+              <input id="dcfGpInput" class="field-input" type="number" step="0.0001" value="2" data-dcf="gp" />
+              <span class="field-unit">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="dcfYearsInput">一阶段年数 (N)</label>
+            <input id="dcfYearsInput" class="field-input" type="number" min="1" value="5" data-dcf="years" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="dcfGrowthRateInput">年均增长率 (g)</label>
+            <div class="field-input-wrapper">
+              <input id="dcfGrowthRateInput" class="field-input" type="number" step="0.0001" value="10" data-dcf="g" />
+              <span class="field-unit">%</span>
+            </div>
+          </div>
+        </div>
+        <div id="dcfActions" style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end;">
+          <button id="dcfExampleBtn" style="padding:8px 12px;border:1px solid var(--primary);background:var(--primary);color:#fff;border-radius:6px;cursor:pointer;">示例填充</button>
+          <button id="dcfResetBtn" style="padding:8px 12px;border:1px solid var(--border);background:#fff;color:var(--text-main);border-radius:6px;cursor:pointer;">重置参数</button>
+        </div>
+        <div id="dcfErrorBox" class="alert" style="display:none;margin-top:8px;"></div>
+            </div>
+          </div>
+
+        <div class="section-grid two" style="grid-template-columns: 7fr 3fr;">
+          <div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">计算过程（步骤）</div>
+                <div class="card-subtitle">按步骤展示DCF的推导与数值</div>
+              </div>
+
+              <div style="display:grid;gap:14px;">
+                <div>
+                  <div style="font-size:13px;font-weight:600;">第一步：预测N年的自由现金流（单位：亿）</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">公式：FCF_t = FCF_{t-1} × (1 + g)，其中 g=<span id="stepGText">0.00%</span></div>
+                  <ul id="projectedFCFList" style="list-style:none;padding:0;margin:0;display:grid;gap:6px;"></ul>
+                </div>
+
+                <div>
+                  <div style="font-size:13px;font-weight:600;">第二步：把这N年自由现金流折现成现值（单位：亿）</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">公式：PV_t = FCF_t / (1 + r)^t，其中 r=<span id="stepRText">0.00%</span></div>
+                  <ul id="discountedFCFList" style="list-style:none;padding:0;margin:0;display:grid;gap:6px;"></ul>
+                </div>
+
+              <div>
+                <div style="font-size:13px;font-weight:600;">第三步：永续年金价值及其现值</div>
+                <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">公式：TV = FCF_N × (1 + gp) / (r − gp)，gp=<span id="stepGpText">0.00%</span>；N=<span id="stepNText">0</span></div>
+                <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">公式：PV_TV = TV / (1 + r)^N</div>
+                <div style="display:grid;gap:6px;font-size:14px;">
+                  <div id="terminalValueStepDisplay">永续年金价值（第N年末）：0.0000</div>
+                  <div id="discountedTerminalStepDisplay">折现到当期的现值：0.0000</div>
+                </div>
+                </div>
+
+              <div>
+                <div style="font-size:13px;font-weight:600;">第四步：企业价值</div>
+                <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">公式：Σ PV_t = Σ FCF_t / (1 + r)^t，t=1..N</div>
+                <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">公式：Firm = Σ PV_t + PV_TV</div>
+                <div style="display:grid;gap:6px;font-size:14px;">
+                  <div id="sumPVStepDisplay">FCF 现值合计：0.0000</div>
+                  <div id="firmValueStepDisplay">企业价值：0.0000</div>
+                </div>
+                </div>
+
+                <div>
+                  <div style="font-size:13px;font-weight:600;">第五步：每股价值</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">公式：PerShare = Firm / TotalShares</div>
+                <div id="perShareStepDisplay" style="font-size:14px;">每股价值：0.0000</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card result-card" style="margin-bottom: 16px;">
+              <div class="card-header result-main">
+                <div class="card-title">计算结果</div>
+              <div class="result-label">每股价值</div>
+              <div class="result-value" id="perShareDisplay">0.0000</div>
+              <button id="copyPerShareBtn" style="margin-top:8px;padding:6px 10px;border:1px solid var(--border);background:#fff;color:var(--text-main);border-radius:6px;cursor:pointer;">复制每股价值</button>
+              </div>
+              <div class="divider"></div>
+              <div class="result-list">
+                <div class="result-item">
+                  <span class="result-key">企业价值</span>
+                  <span id="firmValueDisplay">0.0000</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-key">终值折现</span>
+                  <span id="discountedTerminalDisplay">0.0000</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-key">FCF 现值合计</span>
+                  <span id="sumDiscountedFCFDisplay">0.0000</span>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="help-card-title">参数说明</div>
+              <div id="helpTitleDcf" class="help-main-title">下一年自由现金流</div>
+              <div id="helpTextDcf" class="help-text">基于经营活动现金流与资本性支出估算的自由现金流。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    var tabButtons = document.querySelectorAll(".tab-button");
+    var panels = document.querySelectorAll(".panel");
+
+    tabButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var targetId = btn.getAttribute("data-target");
+        tabButtons.forEach(function (b) { b.classList.remove("active"); });
+        panels.forEach(function (p) { p.classList.remove("active"); });
+        btn.classList.add("active");
+        document.getElementById(targetId).classList.add("active");
+      });
+    });
+
+    var accordion = document.getElementById("formulaAccordion");
+    var accordionHeader = accordion.querySelector(".accordion-header");
+    var formulaToggleText = document.getElementById("formulaToggleText");
+    accordionHeader.addEventListener("click", function () {
+      var open = accordion.classList.toggle("open");
+      formulaToggleText.textContent = open ? "收起" : "展开";
+    });
+
+    var explanations = {
+      marketCap: {
+        title: "权益价值 (E) (市值)",
+        desc: "公司的市场价值，通常用总市值表示。公式：股价 × 总股本。"
+      },
+      debtValue: {
+        title: "有息债务价值 (D)",
+        desc: "优先使用有息债务的市场价值；难以取得时可用账面有息债务近似，不包含应付账款等经营性负债。"
+      },
+      costOfDebt: {
+        title: "债务成本 (Rd)",
+        desc: "公司的当前税前债务融资成本，可参考公司债到期收益率或新增借款利率，不应直接用历史利息支出除以总负债。"
+      },
+      taxRate: {
+        title: "企业税率 (T)",
+        desc: "公司适用的有效所得税率，利息支出具有抵税作用。"
+      },
+      riskFreeRate: {
+        title: "无风险利率 (Rf)",
+        desc: "没有违约风险的投资收益率，通常使用10年期国债收益率。"
+      },
+      beta: {
+        title: "Beta 系数 (β)",
+        desc: "衡量股票相对市场波动性的指标，β>1 表示波动大于市场。"
+      },
+      marketReturn: {
+        title: "市场预期回报率 (Rm)",
+        desc: "投资者预期的市场平均回报率，通常参考长期指数回报率。"
+      }
+    };
+
+    var helpTitle = document.getElementById("helpTitle");
+    var helpText = document.getElementById("helpText");
+
+    function updateHelp(fieldKey) {
+      var info = explanations[fieldKey];
+      if (!info) return;
+      helpTitle.textContent = info.title;
+      helpText.textContent = info.desc;
+    }
+
+    var inputElements = document.querySelectorAll(".field-input");
+
+    inputElements.forEach(function (input) {
+      input.addEventListener("input", function () {
+        calculateWacc();
+      });
+      input.addEventListener("focus", function () {
+        var key = input.getAttribute("data-field");
+        if (key) updateHelp(key);
+      });
+    });
+
+    function parseNumber(value) {
+      var num = parseFloat(value);
+      if (isNaN(num)) return 0;
+      return num;
+    }
+
+    function calculateWacc() {
+      var marketCap = parseNumber(document.getElementById("marketCapInput").value);
+      var debtValue = parseNumber(document.getElementById("debtValueInput").value);
+      var costOfDebt = parseNumber(document.getElementById("costOfDebtInput").value);
+      var taxRate = parseNumber(document.getElementById("taxRateInput").value);
+      var riskFreeRate = parseNumber(document.getElementById("riskFreeRateInput").value);
+      var beta = parseNumber(document.getElementById("betaInput").value);
+      var marketReturn = parseNumber(document.getElementById("marketReturnInput").value);
+
+      var totalValue = marketCap + debtValue;
+      var weightEquity = totalValue > 0 ? marketCap / totalValue : 0;
+      var weightDebt = totalValue > 0 ? debtValue / totalValue : 0;
+
+      var costOfEquity = riskFreeRate + beta * (marketReturn - riskFreeRate);
+      var afterTaxCostOfDebt = costOfDebt * (1 - taxRate / 100);
+      var wacc = weightEquity * costOfEquity + weightDebt * afterTaxCostOfDebt;
+
+      document.getElementById("totalValueDisplay").textContent = totalValue.toLocaleString();
+      document.getElementById("costOfEquityDisplay").textContent = costOfEquity.toFixed(2) + "%";
+      document.getElementById("afterTaxDebtDisplay").textContent = afterTaxCostOfDebt.toFixed(2) + "%";
+      document.getElementById("waccDisplay").textContent = wacc.toFixed(2) + "%";
+      document.getElementById("weightEquityDisplay").textContent = (weightEquity * 100).toFixed(1) + "%";
+      document.getElementById("weightDebtDisplay").textContent = (weightDebt * 100).toFixed(1) + "%";
+    }
+
+    updateHelp("marketCap");
+    calculateWacc();
+
+    var dcfExplanations = {
+      fcf: { title: "下一年自由现金流", desc: "基于经营活动现金流与资本性支出估算的自由现金流。" },
+      shares: { title: "总股本", desc: "用于将企业价值换算为每股价值。单位为亿股。" },
+      r: { title: "贴现率 (WACC)", desc: "折现率（加权平均资本成本或你的估计）。" },
+      gp: { title: "永续增长率 (gp)", desc: "稳定期的长期增长假设，一般小于贴现率。" },
+      years: { title: "一阶段年数 (N)", desc: "预测自由现金流的一阶段年数。" },
+      g: { title: "年均增长率 (g)", desc: "一阶段自由现金流的年均增长假设。" }
+    };
+
+    var helpTitleDcf = document.getElementById("helpTitleDcf");
+    var helpTextDcf = document.getElementById("helpTextDcf");
+    function updateDcfHelp(key) {
+      var info = dcfExplanations[key];
+      if (!info) return;
+      helpTitleDcf.textContent = info.title;
+      helpTextDcf.textContent = info.desc;
+    }
+
+    function parseNum(v) {
+      var n = parseFloat(v);
+      if (isNaN(n)) return 0;
+      return n;
+    }
+
+    function calculateDCF() {
+      var fcf0 = parseNum(document.getElementById("dcfFcfInput").value);
+      var shares = parseNum(document.getElementById("dcfSharesInput").value);
+      var rPct = parseNum(document.getElementById("dcfDiscountRateInput").value);
+      var gpPct = parseNum(document.getElementById("dcfGpInput").value);
+      var years = parseInt(document.getElementById("dcfYearsInput").value, 10);
+      var gPct = parseNum(document.getElementById("dcfGrowthRateInput").value);
+
+      document.getElementById("stepGText").textContent = isNaN(gPct) ? "0.00%" : gPct.toFixed(2) + "%";
+      document.getElementById("stepRText").textContent = isNaN(rPct) ? "0.00%" : rPct.toFixed(2) + "%";
+      document.getElementById("stepGpText").textContent = isNaN(gpPct) ? "0.00%" : gpPct.toFixed(2) + "%";
+      document.getElementById("stepNText").textContent = isNaN(years) ? "0" : String(years);
+
+      var errBox = document.getElementById("dcfErrorBox");
+      function setInvalid(id, invalid) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (invalid) el.classList.add("invalid"); else el.classList.remove("invalid");
+      }
+      function showError(msg) {
+        if (!errBox) return;
+        if (msg) { errBox.textContent = msg; errBox.style.display = "block"; }
+        else { errBox.textContent = ""; errBox.style.display = "none"; }
+      }
+      showError("");
+      setInvalid("dcfFcfInput", false);
+      setInvalid("dcfSharesInput", false);
+      setInvalid("dcfDiscountRateInput", false);
+      setInvalid("dcfGpInput", false);
+      setInvalid("dcfYearsInput", false);
+      setInvalid("dcfGrowthRateInput", false);
+
+      var firstErr = "";
+      if (isNaN(fcf0) || fcf0 <= 0) { setInvalid("dcfFcfInput", true); firstErr = firstErr || "请填写有效的下一年自由现金流（>0）"; }
+      if (isNaN(shares) || shares <= 0) { setInvalid("dcfSharesInput", true); firstErr = firstErr || "请填写有效的总股本（>0）"; }
+      if (isNaN(rPct)) { setInvalid("dcfDiscountRateInput", true); firstErr = firstErr || "请填写有效的贴现率（%）"; }
+      if (isNaN(gpPct)) { setInvalid("dcfGpInput", true); firstErr = firstErr || "请填写有效的永续增长率（%）"; }
+      if (isNaN(gPct)) { setInvalid("dcfGrowthRateInput", true); firstErr = firstErr || "请填写有效的年均增长率（%）"; }
+      if (isNaN(years) || years < 1) { setInvalid("dcfYearsInput", true); firstErr = firstErr || "一阶段年数必须为≥1的整数"; }
+      if (!firstErr && rPct <= gpPct) { setInvalid("dcfDiscountRateInput", true); setInvalid("dcfGpInput", true); firstErr = "贴现率必须大于永续增长率"; }
+      var isPctLikelyDecimal = function(v){ return v > 0 && v <= 1; };
+      if (!firstErr && (isPctLikelyDecimal(rPct) || isPctLikelyDecimal(gPct) || isPctLikelyDecimal(gpPct))) {
+        setInvalid("dcfDiscountRateInput", isPctLikelyDecimal(rPct));
+        setInvalid("dcfGrowthRateInput", isPctLikelyDecimal(gPct));
+        setInvalid("dcfGpInput", isPctLikelyDecimal(gpPct));
+        firstErr = "请按百分比输入（例如 10 表示 10%），不要输入 0.1 或 0.08";
+      }
+
+      if (firstErr) {
+        document.getElementById("perShareDisplay").textContent = "0.0000";
+        document.getElementById("firmValueDisplay").textContent = "0.0000";
+        document.getElementById("discountedTerminalDisplay").textContent = "0.0000";
+        document.getElementById("sumDiscountedFCFDisplay").textContent = "0.0000";
+        document.getElementById("projectedFCFList").innerHTML = "";
+        document.getElementById("discountedFCFList").innerHTML = "";
+        document.getElementById("terminalValueStepDisplay").textContent = "永续年金价值（第" + (isNaN(years)?"N":String(years)) + "年末）：0.0000";
+        document.getElementById("discountedTerminalStepDisplay").textContent = "折现到当期的现值：0.0000";
+        document.getElementById("sumPVStepDisplay").textContent = "FCF 现值合计：0.0000";
+        document.getElementById("firmValueStepDisplay").textContent = "企业价值：0.0000";
+        document.getElementById("perShareStepDisplay").textContent = "每股价值：0.0000";
+        showError(firstErr);
+        return;
+      }
+      showError("");
+
+      var projected = [];
+      var discounted = [];
+      var fcfPrev = fcf0;
+      var r = rPct / 100;
+      var g = gPct / 100;
+      var gp = gpPct / 100;
+      var sumPV = 0;
+      for (var t = 1; t <= years; t++) {
+        projected.push(fcfPrev);
+        var pvT = fcfPrev / Math.pow(1 + r, t);
+        discounted.push(pvT);
+        sumPV += pvT;
+        if (t < years) {
+          fcfPrev = fcfPrev * (1 + g);
+        }
+      }
+      var terminalValue = fcfPrev * (1 + gp) / (r - gp);
+      var discountedTerminal = terminalValue / Math.pow(1 + r, years);
+      var firmValue = sumPV + discountedTerminal;
+      var perShare = firmValue / shares;
+
+      document.getElementById("perShareDisplay").textContent = perShare.toFixed(4);
+      document.getElementById("firmValueDisplay").textContent = firmValue.toFixed(4);
+      document.getElementById("discountedTerminalDisplay").textContent = discountedTerminal.toFixed(4);
+      document.getElementById("sumDiscountedFCFDisplay").textContent = sumPV.toFixed(4);
+
+      document.getElementById("terminalValueStepDisplay").textContent = "永续年金价值（第" + years + "年末）：" + terminalValue.toFixed(4);
+      document.getElementById("discountedTerminalStepDisplay").textContent = "折现到当期的现值：" + discountedTerminal.toFixed(4);
+      document.getElementById("sumPVStepDisplay").textContent = "FCF 现值合计：" + sumPV.toFixed(4);
+      document.getElementById("firmValueStepDisplay").textContent = "企业价值：" + firmValue.toFixed(4);
+      document.getElementById("perShareStepDisplay").textContent = "每股价值：" + perShare.toFixed(4);
+
+      var projList = document.getElementById("projectedFCFList");
+      var discList = document.getElementById("discountedFCFList");
+      projList.innerHTML = "";
+      discList.innerHTML = "";
+      for (var i = 0; i < projected.length; i++) {
+        var li1 = document.createElement("li");
+        li1.textContent = "第" + (i + 1) + "年：" + projected[i].toFixed(4);
+        projList.appendChild(li1);
+        var li2 = document.createElement("li");
+        li2.textContent = "第" + (i + 1) + "年现值：" + discounted[i].toFixed(4);
+        discList.appendChild(li2);
+      }
+    }
+
+    var dcfInputs = [
+      "dcfFcfInput","dcfSharesInput","dcfDiscountRateInput","dcfGpInput","dcfYearsInput","dcfGrowthRateInput"
+    ];
+    dcfInputs.forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", function(){ calculateDCF(); });
+      el.addEventListener("focus", function(){
+        var key = el.getAttribute("data-dcf");
+        if (key) updateDcfHelp(key);
+      });
+    });
+
+    var dcfExampleBtn = document.getElementById("dcfExampleBtn");
+    var dcfResetBtn = document.getElementById("dcfResetBtn");
+    dcfExampleBtn && dcfExampleBtn.addEventListener("click", function(){
+      document.getElementById("dcfFcfInput").value = "50";
+      document.getElementById("dcfSharesInput").value = "100";
+      document.getElementById("dcfDiscountRateInput").value = "9";
+      document.getElementById("dcfGpInput").value = "2";
+      document.getElementById("dcfYearsInput").value = "5";
+      document.getElementById("dcfGrowthRateInput").value = "10";
+      calculateDCF();
+    });
+    dcfResetBtn && dcfResetBtn.addEventListener("click", function(){
+      document.getElementById("dcfFcfInput").value = "";
+      document.getElementById("dcfSharesInput").value = "";
+      document.getElementById("dcfDiscountRateInput").value = "";
+      document.getElementById("dcfGpInput").value = "";
+      document.getElementById("dcfYearsInput").value = "";
+      document.getElementById("dcfGrowthRateInput").value = "";
+      calculateDCF();
+    });
+
+    var copyBtn = document.getElementById("copyPerShareBtn");
+    copyBtn && copyBtn.addEventListener("click", function(){
+      var txt = document.getElementById("perShareDisplay").textContent || "";
+      if (navigator.clipboard && txt) {
+        navigator.clipboard.writeText(txt).then(function(){
+          var prev = copyBtn.textContent;
+          copyBtn.textContent = "已复制";
+          setTimeout(function(){ copyBtn.textContent = prev; }, 1200);
+        });
+      }
+    });
+
+    var dcfAccordion = document.getElementById("dcfFormulaAccordion");
+    var dcfAccordionHeader = dcfAccordion.querySelector(".accordion-header");
+    var dcfFormulaToggleText = document.getElementById("dcfFormulaToggleText");
+    dcfAccordionHeader.addEventListener("click", function(){
+      var open = dcfAccordion.classList.toggle("open");
+      dcfFormulaToggleText.textContent = open ? "收起" : "展开";
+    });
+
+    updateDcfHelp("fcf");
+    calculateDCF();
+    document.getElementById("stepGText").textContent = document.getElementById("dcfGrowthRateInput").value + "%";
+    document.getElementById("stepRText").textContent = document.getElementById("dcfDiscountRateInput").value + "%";
+    document.getElementById("stepGpText").textContent = document.getElementById("dcfGpInput").value + "%";
+    document.getElementById("stepNText").textContent = document.getElementById("dcfYearsInput").value;
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+.DS_Store
+.idea/
+.vscode/
+
+.env
+.env.*
+!.env.example
+
+*.log
+*.tmp
+*.cache
+*.swp
+*.swo
+tmp/
+
+# 构建与测试产物
+bin/
+build/
+dist/
+out/
+coverage.out
+*.coverprofile
+*.test
+
+# Alfred Workflow 本地产物
+*.alfredworkflow
+prefs.plist
+/tools/alfred-chrome-history/alfred-chrome-history
+/tools/alfred-chrome-history/chrome-history
+/tools/alfred-chrome-history/chrome-history-plus
