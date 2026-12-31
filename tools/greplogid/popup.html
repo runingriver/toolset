@@ -1,44 +1,59 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <div class="container">
-    <div class="filter-section">
-      <h3>域名匹配</h3>
-      <div id="urlRulesContainer">
-        <div class="rule-row">
-          <input type="text" class="url-rule" placeholder="输入URL规则">
-          <button class="delete-rule">删除</button>
-        </div>
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HTTP LogID Monitor</title>
+  <link rel="stylesheet" href="styles.css" />
+  <body>
+    <header>
+      <strong><i></i>监听中</strong><span>Fetch/XHR</span>
+      <button id="fold" aria-controls="filters" aria-expanded="true">
+        收起规则 ▴
+      </button>
+    </header>
+    <section id="filters">
+      <div class="bar">
+        <div id="hosts"></div>
+        <button id="domains">编辑域名</button>
       </div>
-      <div class="rules-buttons">
-        <button id="addRule">添加规则</button>
-        <button id="saveRules">保存规则</button>
+      <form id="domainForm" hidden>
+        <label
+          >域名关键词 · 每行一个，留空匹配所有域名<textarea
+            id="domainText"
+            rows="3"
+          ></textarea>
+        </label>
+        <button type="reset">取消</button
+        ><button class="primary">保存域名</button>
+      </form>
+      <div class="bar">
+        <h2>URL 路径</h2>
+        <span id="selected"></span><button id="all">全选</button
+        ><button id="none">全不选</button>
       </div>
-      
-      <h3>URL路径匹配</h3>
-      <div id="keywordsContainer">
-        <div class="keyword-row">
-          <input type="text" class="keyword-rule" placeholder="输入关键字">
-          <button class="delete-keyword">删除</button>
-        </div>
-      </div>
-      <div class="rules-buttons">
-        <button id="addKeyword">添加规则</button>
-        <button id="saveKeywords">保存规则</button>
-      </div>
+      <div id="chips"></div>
+      <form id="editor" hidden>
+        <label
+          ><span id="prompt"></span
+          ><textarea rows="2" id="entry" spellcheck="false"></textarea>
+        </label>
+        <button type="reset">取消</button
+        ><button id="save" class="primary">添加</button>
+      </form>
+      <small id="hint"></small>
+    </section>
+    <div class="bar listbar">
+      <h2>请求记录</h2>
+      <span id="count"></span>
+      <select id="method" aria-label="按 HTTP 方法筛选">
+        <option value="">全部方法</option>
+      </select>
+      <button id="clear">清空</button>
     </div>
-    <div class="requests-section">
-      <div class="requests-header">
-        <h3>请求列表</h3>
-        <button id="clearRequests" class="clear-btn">清空</button>
-      </div>
-      <div id="requestsList"></div>
-    </div>
-  </div>
-  <script src="popup.js"></script>
-</body>
-</html> 
+    <main></main>
+    <aside hidden role="status">
+      <span></span><button hidden>撤销</button>
+    </aside>
+    <script src="popup.js"></script>
+  </body>
+</html>

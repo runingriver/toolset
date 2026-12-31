@@ -11,6 +11,9 @@ Python `supertool` 的工具分发方式，以 Go 重新实现，并把每个能
 | `otp` | 为多个命名账户生成 6 位 TOTP 验证码 |
 | `ts` | 在时间表达式、Unix 时间戳和多时区时间之间转换 |
 
+两个能力共享同一个运行入口、配置域和发布包，不提供独立 Workflow 或独立
+二进制。
+
 ## 环境要求
 
 - macOS arm64 或 amd64
@@ -145,20 +148,25 @@ internal/catalog/        # 所有工具的唯一注册入口
 internal/tools/otp/      # OTP 领域逻辑
 internal/tools/timestamp/# 时间解析与输出逻辑
 internal/workflow/       # Workflow 图和 plist 生成逻辑
+_workflow/assets/        # Workflow 总图标和各工具结果图标
 _workflow/run.sh         # 按 CPU 架构选择二进制
 ```
 
 运行时分发和 Workflow 生成器共用 `Tool.Spec()` 元数据。这样工具名称、关键字、
-参数模式和环境变量只有一个事实来源。
+参数模式、图标和环境变量只有一个事实来源。所有工具由同一入口分发，并连接到
+同一个复制动作。
 
 ## 新增工具
 
 1. 在 `internal/tools/<name>` 实现 `framework.Tool`；
-2. 在 `internal/catalog/catalog.go` 注册工具；
-3. 执行 `make dist`。
+2. 在 `Tool.Spec()` 声明关键字、参数模式、图标和环境变量；
+3. 在 `internal/catalog/catalog.go` 注册工具；
+4. 如果使用新图标，将资源加入 `_workflow/assets` 并纳入 Makefile 的打包步骤；
+5. 执行 `make dist`，验证完整 Workflow。
 
 生成器会自动创建 Script Filter 节点、环境变量和复制连接，无需手工修改
-`info.plist`。只有需要非复制类 Alfred 动作时，才需要扩展 Workflow 生成模型。
+`info.plist`。新增能力仍随 `alfred-super-tools` 统一构建发布；只有需要非复制类
+Alfred 动作时，才需要扩展 Workflow 生成模型。
 
 ## 与原 Python 版本的差异
 
