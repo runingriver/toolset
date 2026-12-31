@@ -7,6 +7,7 @@
   <body>
     <header>
       <strong><i></i>监听中</strong><span>Fetch/XHR</span>
+      <button id="discover">发现请求</button>
       <button id="fold" aria-controls="filters" aria-expanded="true">
         收起规则 ▴
       </button>
@@ -54,6 +55,52 @@
     <aside hidden role="status">
       <span></span><button hidden>撤销</button>
     </aside>
+    <dialog id="discovery" aria-labelledby="discoveryTitle">
+      <div class="bar">
+        <button id="back">‹ 返回</button>
+        <h2 id="discoveryTitle">发现请求</h2>
+        <button id="pause">暂停</button>
+      </div>
+      <div class="tools">
+        <div class="bar">
+          <strong id="captureState" role="status"></strong
+          ><button id="restart">重新抓取</button>
+        </div>
+        <input
+          type="search"
+          id="search"
+          aria-label="搜索域名、路径或方法"
+          placeholder="搜索域名、路径或方法"
+          spellcheck="false"
+          autofocus
+        />
+        <div
+          class="bar discovery-filters"
+          role="group"
+          aria-label="发现请求筛选"
+        >
+          <label><input id="hasId" type="checkbox" checked />仅有 LogID</label>
+          <label><input id="newOnly" type="checkbox" checked />仅未监听</label>
+          <label
+            title="隐藏通过 Fetch/XHR 获取的脚本、样式、图片、字体和音视频等静态资源"
+          >
+            <input id="dataOnly" type="checkbox" checked />仅数据请求
+          </label>
+        </div>
+      </div>
+      <div id="results"><p id="empty"></p></div>
+      <div class="actions">
+        <label id="extra" hidden
+          ><input id="allowHosts" type="checkbox" /><span></span
+        ></label>
+        <small id="summary"></small>
+        <div class="bar">
+          <button id="resetChoice">取消选择</button
+          ><button class="primary" id="importPaths">加入监听</button>
+        </div>
+      </div>
+    </dialog>
     <script src="popup.js"></script>
+    <script src="discovery.js"></script>
   </body>
 </html>
