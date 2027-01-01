@@ -39,26 +39,30 @@ async function persist(values) {
 }
 function savePaths() {
   renderFilters();
-  return persist({ keywords: paths, excluded, pathAliases: [...aliases] });
+  return persist({ keywords: paths, excluded, pathAliases: [...aliases], grouping });
 }
 function select(hidden) {
   excluded = hidden;
+  const scope = new Set(scopedPaths());
   for (const [index, chip] of document.querySelectorAll(".chip").entries()) {
+    chip.hidden = !scope.has(paths[index]);
     const active = !excluded.includes(paths[index]);
     chip.classList.toggle("active", active);
     chip.firstChild.setAttribute("aria-pressed", active);
   }
-  $("#selected").textContent =
-    paths.length - excluded.length + " / " + paths.length;
+  const enabled = [...scope].filter((p) => !excluded.includes(p)).length;
+  $("#selected").textContent = enabled + " / " + scope.size;
   updateFoldLabel();
-  $("#all").disabled = !excluded.length;
-  $("#none").disabled = paths.length === excluded.length;
+  $("#all").disabled = enabled === scope.size;
+  $("#none").disabled = enabled === 0;
   renderRows();
 }
 function remove(path) {
   const index = paths.indexOf(path),
     alias = aliases.get(path),
     off = excluded.includes(path);
+  const memberships = grouping.groups.filter((g) => g.paths.includes(path));
+  for (const group of memberships) group.paths = group.paths.filter((p) => p !== path);
   paths.splice(index, 1);
   excluded = excluded.filter((p) => p !== path);
   aliases.delete(path);
@@ -67,12 +71,17 @@ function remove(path) {
   notify("已删除路径", () => {
     if (paths.includes(path)) return;
     paths.splice(index, 0, path);
+    for (const group of memberships) {
+      const existing = grouping.groups.find((g) => g.name === group.name);
+      if (existing) existing.paths.push(path);
+    }
     if (off) excluded.push(path);
     if (alias) aliases.set(path, alias);
     savePaths();
   });
 }
 function renderFilters() {
+  renderGroups();
   $("#hosts").textContent = domains.join(" · ") || "所有域名";
   $("#chips").replaceChildren();
   for (const path of paths) {
@@ -96,16 +105,18 @@ function renderFilters() {
       if (event.key === "F2") openEditor(path);
     };
     const del = button("×", () => remove(path));
-    del.setAttribute("aria-label", "删除 " + path);
+    del.title = "从所有分组删除路径";
+    del.setAttribute("aria-label", del.title + " " + path);
     chip.append(toggle, del);
     $("#chips").append(chip);
   }
   const add = button("＋ 添加", () => openEditor(null));
   add.id = "add";
   $("#chips").append(add);
-  $("#hint").textContent = paths.length
+  $("#hint").hidden = paths.length > 0;
+  $("#chips").title = paths.length
     ? "点亮显示，熄灭隐藏 · 悬停查命中 · 双击改别名"
-    : "未配置路径，记录匹配域名下的全部 Fetch/XHR";
+    : "";
   select(excluded);
 }
 function closeEditor() {
@@ -121,7 +132,6 @@ function openEditor(path) {
   $("#save").textContent = path ? "保存" : "添加";
   $("#entry").value = aliases.get(path) || "";
   $("#entry").select();
-  $("#entry").scrollIntoView({ block: "nearest" });
 }
 $("#editor").onreset = closeEditor;
 $("#entry").onkeydown = (event) => {
@@ -156,8 +166,12 @@ $("#editor").onsubmit = (event) => {
     }
     if (!items.length) return notify("请输入路径");
     const next = [...new Set([...paths, ...items])];
-    if (next.length === paths.length) {
+    const target = currentGroup();
+    if (target && items.some((p) => !target.paths.includes(p))) {
+      grouping = withMembers(items);
+    } else if (next.length === paths.length) {
       const chip = document.querySelectorAll(".chip")[paths.indexOf(items[0])];
+      if (chip.hidden) return notify("路径已在其他分组，请在编辑分组中调整");
       chip.scrollIntoView({ block: "nearest" });
       chip.animate(
         [
@@ -173,20 +187,23 @@ $("#editor").onsubmit = (event) => {
     $("#entry").focus();
   }
   savePaths();
-  if (!$("#editor").hidden) $("#entry").scrollIntoView({ block: "nearest" });
 };
 $("#all").onclick = () => {
-  select([]);
+  const scope = new Set(scopedPaths());
+  select(excluded.filter((p) => !scope.has(p)));
   persist({ excluded });
 };
 $("#none").onclick = () => {
-  select([...paths]);
+  select([...new Set([...excluded, ...scopedPaths()])]);
   persist({ excluded });
 };
 $("#domains").onclick = () => {
   $("#domainForm").hidden = !$("#domainForm").hidden;
   $("#domainText").value = domains.join("\n");
-  $("#domainText").focus();
+  if (!$("#domainForm").hidden) {
+    $("#domainText").focus();
+    $("#domainForm").scrollIntoView({ block: "nearest" });
+  }
 };
 $("#domainForm").onreset = () => ($("#domainForm").hidden = true);
 $("#domainForm").onsubmit = (event) => {
@@ -314,7 +331,8 @@ function renderRows(appendOnly = false) {
   describePaths();
   const list = $("main");
   const method = $("#method").value;
-  const active = paths
+  const scope = scopedPaths();
+  const active = scope
     .filter((p) => !excluded.includes(p))
     .sort((a, b) => b.length - a.length);
   const next = new Map();
@@ -337,7 +355,7 @@ function renderRows(appendOnly = false) {
     if (domains.length && !domains.some((d) => url.hostname.includes(d)))
       continue;
     const match = active.find((p) => (url.hostname + url.pathname).includes(p));
-    if (paths.length && !match) continue;
+    if ((paths.length || currentGroup()) && !match) continue;
     const label =
       aliases.get(match) ||
       url.pathname.split("/").filter(Boolean).slice(-2).join("/") ||
@@ -411,7 +429,9 @@ function renderRows(appendOnly = false) {
     list.append(
       element(
         "p",
-        paths.length && !active.length
+        !scope.length && (paths.length || currentGroup())
+          ? "本组暂无路径，可添加路径或编辑分组"
+          : paths.length && !active.length
           ? "点亮路径即可显示记录"
           : onlyRule
             ? onlyRule.dataset.reason
@@ -438,13 +458,11 @@ function updateHistory(rows) {
   renderRows(true);
 }
 function updateFoldLabel() {
-  $("#fold").textContent = $("#filters").hidden
-    ? "规则 " +
-      (paths.length
-        ? paths.length - excluded.length + "/" + paths.length
-        : "全部") +
-      " ▾"
-    : "收起规则 ▴";
+  const collapsed = $("#filters").hidden;
+  const count = paths.length ? $("#selected").textContent.replaceAll(" ", "") : "全部";
+  const label = grouping.current === ALL ? "规则" : grouping.current;
+  $("#fold").textContent = collapsed ? label + " " + count : "规则";
+  $("#fold").title = collapsed ? "展开规则" : "收起规则";
 }
 function fold(collapsed) {
   $("#filters").hidden = collapsed;
@@ -475,9 +493,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
       changes.urlRules ||
       changes.keywords ||
       changes.excluded ||
-      changes.pathAliases
+      changes.pathAliases ||
+      changes.grouping
     ) {
       const updated = {
+        grouping: changes.grouping?.newValue ?? grouping,
         urlRules: changes.urlRules?.newValue ?? domains,
         keywords: changes.keywords?.newValue ?? paths,
         excluded: changes.excluded?.newValue ?? excluded,
@@ -486,12 +506,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
       if (
         JSON.stringify(updated) !==
         JSON.stringify({
+          grouping,
           urlRules: domains,
           keywords: paths,
           excluded,
           pathAliases: [...aliases],
         })
       ) {
+        grouping = updated.grouping;
         domains = updated.urlRules;
         paths = updated.keywords;
         excluded = updated.excluded;
@@ -509,12 +531,14 @@ async function init() {
     (await chrome.storage.session.get("missingHeaders")).missingHeaders || [];
   const data = await local.get([
     "rulesCollapsed",
+    "grouping",
     "urlRules",
     "keywords",
     "excluded",
     "pathAliases",
     "requests",
   ]);
+  grouping = data.grouping ?? { current: ALL, groups: [] };
   fold(Boolean(data.rulesCollapsed));
   domains = data.urlRules || [];
   paths = [...new Set((data.keywords || []).filter(Boolean))];
@@ -523,4 +547,5 @@ async function init() {
   renderFilters();
   updateHistory(data.requests || []);
 }
+setupGroups();
 init();

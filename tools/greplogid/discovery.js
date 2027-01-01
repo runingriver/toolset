@@ -5,8 +5,7 @@
   const chosen = new Set();
   let target,
     capturing = false,
-    frame,
-    reason = "";
+    frame;
   const limit = 300;
   const filters = dialog.querySelectorAll(".discovery-filters input");
   // Fetch/XHR can also load static assets. Prefer explicit response types over
@@ -35,6 +34,9 @@
   // Empty path rules capture all requests, but still allow adding a path.
   function ruleState(entry) {
     if (!coversHost(entry.host)) return { label: "域名未匹配" };
+    const group = currentGroup();
+    if (group && !group.paths.includes(entry.path) && paths.includes(entry.path))
+      return { label: "已监听，未加入当前组", covered: true };
     if (!paths.length) return { label: "全部捕获", covered: true };
     const key = entry.host + entry.path;
     const matches = paths.filter((path) => key.includes(path.trim()));
@@ -65,7 +67,7 @@
     $("#importPaths").textContent = count ? "加入监听 · " + count : "加入监听";
     $("#resetChoice").disabled = !count;
     $("#summary").textContent = count
-      ? "按完整路径添加，忽略查询参数和请求方法"
+      ? currentGroup() ? "加入分组「" + grouping.current + "」" : "按完整路径添加，忽略查询参数和请求方法"
       : "勾选接口，批量加入 URL 路径";
   }
   function createRow(entry) {
@@ -146,8 +148,7 @@
       visible++;
       updateRow(entry, state.label);
     }
-    $("#captureState").textContent =
-      (capturing ? "抓取中" : reason) + " · 显示 " + visible +
+    $("#captureCount").textContent = "显示 " + visible +
       (visible < entries.size ? "，隐藏 " + (entries.size - visible) : "");
     $("#empty").hidden = visible > 0;
     $("#empty").textContent = entries.size
@@ -198,7 +199,8 @@
   }
   function stop(message = "已暂停") {
     capturing = false;
-    reason = message;
+    $("#captureState").textContent = message;
+    $("#captureState").classList.add("paused");
     chrome.webRequest.onCompleted.removeListener(observe);
     chrome.webRequest.onErrorOccurred.removeListener(observe);
     $("#pause").textContent = "继续";
@@ -234,6 +236,8 @@
     ]);
     chrome.webRequest.onErrorOccurred.addListener(observe, filter);
     capturing = true;
+    $("#captureState").textContent = "抓取中";
+    $("#captureState").classList.remove("paused");
     $("#pause").disabled = false;
     $("#pause").textContent = "暂停";
     schedule();
@@ -268,7 +272,7 @@
     if (
       dialog.open &&
       area === "local" &&
-      (changes.keywords || changes.urlRules || changes.excluded)
+      (changes.keywords || changes.urlRules || changes.excluded || changes.grouping)
     ) {
       $("#allowHosts").checked = false;
       schedule();
@@ -280,6 +284,7 @@
     const added = new Set(selected().map((e) => e.path));
     const values = {
       keywords: [...new Set([...paths, ...added])],
+      grouping: withMembers(added),
       excluded: excluded.filter((p) => !added.has(p)),
     };
     if (extra.length) values.urlRules = [...domains, ...extra];

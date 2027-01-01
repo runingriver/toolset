@@ -7,32 +7,39 @@
   <body>
     <header>
       <strong><i></i>监听中</strong><span>Fetch/XHR</span>
-      <button id="discover">发现请求</button>
-      <button id="fold" aria-controls="filters" aria-expanded="true">
-        收起规则 ▴
-      </button>
+      <button id="fold" aria-controls="filters" aria-expanded="true">规则</button>
+      <button id="discover" aria-haspopup="dialog">发现请求</button>
     </header>
     <section id="filters">
-      <div class="bar">
-        <div id="hosts"></div>
-        <button id="domains">编辑域名</button>
+      <div class="rule-list">
+        <div class="bar">
+          <div id="hosts"></div>
+          <button id="domains">编辑域名</button>
+        </div>
+        <form id="domainForm" hidden>
+          <label
+            >域名关键词 · 每行一个，留空匹配所有域名<textarea
+              id="domainText"
+              rows="3"
+            ></textarea>
+          </label>
+          <button type="reset">取消</button
+          ><button class="primary">保存域名</button>
+        </form>
+        <div class="group-bar">
+          <div id="scope" role="tablist" aria-label="规则分组"></div>
+          <button id="newGroup" title="新建分组" aria-label="新建分组" aria-haspopup="dialog">＋</button>
+        </div>
+        <div id="groupPanel" role="tabpanel">
+          <div class="bar">
+            <h2>URL 路径</h2>
+            <span id="selected"></span><button id="all">全选</button
+            ><button id="none">全不选</button>
+          </div>
+          <div id="chips"></div>
+          <small id="hint" hidden>未配置路径，记录匹配域名下的全部 Fetch/XHR</small>
+        </div>
       </div>
-      <form id="domainForm" hidden>
-        <label
-          >域名关键词 · 每行一个，留空匹配所有域名<textarea
-            id="domainText"
-            rows="3"
-          ></textarea>
-        </label>
-        <button type="reset">取消</button
-        ><button class="primary">保存域名</button>
-      </form>
-      <div class="bar">
-        <h2>URL 路径</h2>
-        <span id="selected"></span><button id="all">全选</button
-        ><button id="none">全不选</button>
-      </div>
-      <div id="chips"></div>
       <form id="editor" hidden>
         <label
           ><span id="prompt"></span
@@ -41,7 +48,6 @@
         <button type="reset">取消</button
         ><button id="save" class="primary">添加</button>
       </form>
-      <small id="hint"></small>
     </section>
     <div class="bar listbar">
       <h2>请求记录</h2>
@@ -59,12 +65,13 @@
       <div class="bar">
         <button id="back">‹ 返回</button>
         <h2 id="discoveryTitle">发现请求</h2>
-        <button id="pause">暂停</button>
+        <button id="restart" title="清空候选并在当前标签页继续抓取">清空</button>
       </div>
       <div class="tools">
-        <div class="bar">
-          <strong id="captureState" role="status"></strong
-          ><button id="restart" title="清空候选并在当前标签页继续抓取">清空</button>
+        <div class="bar capture-bar">
+          <strong id="captureState" role="status"></strong>
+          <button id="pause">暂停</button>
+          <small id="captureCount"></small>
         </div>
         <input
           type="search"
@@ -113,6 +120,20 @@
         </div>
       </div>
     </dialog>
+    <dialog id="groupDialog" aria-labelledby="groupTitle">
+      <form id="groupForm">
+        <h2 id="groupTitle">新建分组</h2>
+        <input id="groupName" aria-label="分组名称" placeholder="分组名称，如「计划管理」" maxlength="32" required autofocus />
+        <small>勾选本组路径，同一路径可加入多个组。</small>
+        <div id="members"></div>
+        <div class="bar">
+          <button type="button" id="removeGroup">删除分组</button>
+          <button type="button" id="cancelGroup">取消</button>
+          <button class="primary">保存</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="groups.js"></script>
     <script src="popup.js"></script>
     <script src="discovery.js"></script>
   </body>
