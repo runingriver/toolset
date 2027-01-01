@@ -409,8 +409,7 @@ header {
   padding-block: 4px;
   white-space: nowrap;
 }
-#captureState,
-.available {
+#captureState {
   color: #047456;
 }
 #search {
@@ -439,32 +438,76 @@ header {
   overflow: auto;
 }
 .candidate {
-  padding: 11px 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   gap: 4px;
+  padding: 4px 10px;
   border-bottom: 1px solid var(--line);
+  font-size: 12px;
 }
-.candidate:hover {
-  background: #f7faff;
+.candidate:hover,
+.candidate:focus-within {
+  background: #f5f8fe;
 }
 .candidate:has(:checked) {
   background: #ecf4ff;
 }
-.candidate strong {
-  display: block;
-  font-size: 13px;
-  color: #182b48;
+.inspect {
+  padding: 2px;
+  text-align: left;
+  color: inherit;
 }
+.endpoint,
 .facts {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  margin-top: 5px;
+  gap: 5px;
+}
+.facts small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.endpoint strong {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.endpoint::after {
+  content: "›";
+  margin-left: auto;
+  color: var(--muted);
+}
+.inspect[aria-expanded="true"] .endpoint::after {
+  transform: rotate(90deg);
+}
+.facts {
+  justify-content: space-between;
+  color: #526682;
   font-variant-numeric: tabular-nums;
 }
-.facts span:last-child {
-  margin-left: auto;
-  color: #526c92;
+.copy-id {
+  padding: 3px 0;
+  color: #536b89;
+}
+.copy-id:hover {
+  background: transparent;
+}
+.copy-id:enabled:is(:hover, :focus-visible) {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.request-detail {
+  grid-column: 2 / -1;
+  padding: 4px 2px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  color: #354962;
+  user-select: text;
 }
 .actions .bar {
   margin-top: 7px;

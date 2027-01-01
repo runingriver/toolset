@@ -31,10 +31,20 @@
     );
   }
   const coversHost = (host) =>
-    !domains.length || domains.some((d) => host.includes(d));
-  const covers = (entry) =>
-    coversHost(entry.host) &&
-    paths.some((p) => (entry.host + entry.path).includes(p));
+    !domains.length || domains.some((d) => host.includes(d.trim()));
+  // Empty path rules capture all requests, but still allow adding a path.
+  function ruleState(entry) {
+    if (!coversHost(entry.host)) return { label: "域名未匹配" };
+    if (!paths.length) return { label: "全部捕获", covered: true };
+    const key = entry.host + entry.path;
+    const matches = paths.filter((path) => key.includes(path.trim()));
+    if (!matches.length) return { label: "未监听" };
+    const active = matches.filter((path) => !excluded.includes(path));
+    if (!active.length) return { label: "已隐藏", covered: true };
+    const exact = active.includes(entry.path);
+    return { label: exact ? "已监听" : "规则覆盖", covered: true, exact };
+  }
+
   const selected = () => [...chosen].map((key) => entries.get(key));
   const outsideHosts = () => [
     ...new Set(
@@ -58,25 +68,63 @@
       ? "按完整路径添加，忽略查询参数和请求方法"
       : "勾选接口，批量加入 URL 路径";
   }
-  function card(entry) {
-    const label = element("label", "", "candidate");
-    const input = document.createElement("input");
-    input.type = "checkbox";
+  function createRow(entry) {
+    const row = $("#candidate").content.firstElementChild.cloneNode(true);
+    const input = row.querySelector("input");
+    const inspect = row.querySelector(".inspect");
+    const detail = row.querySelector(".request-detail");
+    const copy = row.querySelector(".copy-id");
+    const meta = row.querySelector(".facts span");
+    const endpoint = entry.origin + entry.path;
+    input.setAttribute("aria-label", "选择 " + entry.method + " " + endpoint);
     input.onchange = () => {
       if (input.checked) chosen.add(entry.key);
       else chosen.delete(entry.key);
       $("#allowHosts").checked = false;
       refreshActions();
     };
-    const body = element("div", "");
-    const title = element("strong", entry.path);
-    const host = element("small", entry.host);
-    const meta = element("div", "", "facts");
-    body.append(title, host, meta);
-    label.append(input, body);
-    $("#results").append(label);
-    return { label, input, meta };
+    row.querySelector("strong").textContent = entry.path;
+    detail.querySelector("span").textContent = endpoint;
+    row.querySelector("small").textContent = entry.host;
+    inspect.onclick = () => {
+      detail.hidden = !detail.hidden;
+      inspect.setAttribute("aria-expanded", String(!detail.hidden));
+    };
+    let timer;
+    copy.onclick = async () => {
+      const id = entry.logId;
+      if (!id) return;
+      try {
+        await navigator.clipboard.writeText(id);
+        if (entry.logId !== id) return;
+        copy.textContent = "已复制";
+      } catch {
+        if (entry.logId !== id) return;
+        copy.textContent = "复制失败";
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (entry.logId === id) copy.textContent = "复制 LogID";
+      }, 1600);
+    };
+    $("#results").append(row);
+    return { row, input, inspect, meta, copy };
   }
+
+  function updateCopyTarget(entry) {
+    const { copy } = entry.ui;
+    copy.disabled = !entry.logId;
+    copy.textContent = entry.logId ? "复制 LogID" : "无 LogID";
+  }
+
+  function updateRow(entry, state) {
+    const { meta, inspect } = entry.ui;
+    inspect.title = entry.method + " " + entry.origin + entry.path + "\n" + state;
+    const status = entry.failed ? "失败" : entry.status;
+    const text = status + " · ×" + entry.count;
+    if (meta.textContent !== text) meta.textContent = text;
+  }
+
   function draw() {
     frame = null;
     const query = $("#search").value.trim().toLowerCase();
@@ -85,56 +133,22 @@
     const newOnly = $("#newOnly").checked;
     let visible = 0;
     for (const entry of entries.values()) {
-      const { label, input, meta } = entry.ui;
-      const covered = covers(entry);
-      const exact =
-        paths.includes(entry.path) &&
-        coversHost(entry.host) &&
-        !excluded.includes(entry.path);
+      const { row, input } = entry.ui;
+      const state = ruleState(entry);
       input.checked = chosen.has(entry.key);
-      input.disabled = exact && !input.checked;
-      label.hidden =
+      input.disabled = state.exact && !input.checked;
+      row.hidden =
         (dataOnly && entry.asset) ||
         (!entry.ids && hasId) ||
-        (covered && newOnly) ||
+        (newOnly && state.covered) ||
         !entry.key.toLowerCase().includes(query);
-      if (label.hidden) continue;
+      if (row.hidden) continue;
       visible++;
-      const info =
-        entry.ids === entry.count
-          ? "有 LogID"
-          : entry.ids
-            ? entry.ids + "/" + entry.count + " 有 LogID"
-            : entry.failed
-              ? "请求失败"
-              : "无 LogID";
-      const flag = covered
-        ? "已监听"
-        : !coversHost(entry.host)
-          ? "域名未匹配"
-          : entry.asset
-            ? "静态资源"
-            : "";
-      const value = [
-        entry.method,
-        entry.status,
-        info,
-        "×" + entry.count,
-        flag,
-      ].join(" ");
-      if (meta.title !== value) {
-        meta.title = value;
-        meta.replaceChildren(
-          element("b", entry.method, entry.method === "GET" ? "get" : ""),
-          element("span", entry.status),
-          element("span", info, entry.ids ? "available" : ""),
-          element("span", "×" + entry.count),
-          element("span", flag),
-        );
-      }
+      updateRow(entry, state.label);
     }
     $("#captureState").textContent =
-      (capturing ? "抓取中" : reason) + " · " + visible + "/" + entries.size;
+      (capturing ? "抓取中" : reason) + " · 显示 " + visible +
+      (visible < entries.size ? "，隐藏 " + (entries.size - visible) : "");
     $("#empty").hidden = visible > 0;
     $("#empty").textContent = entries.size
       ? "没有匹配的接口，试试调整筛选"
@@ -160,23 +174,25 @@
         asset,
         path: url.pathname,
         host: url.hostname,
+        origin: url.origin,
         method: details.method,
         count: 0,
         ids: 0,
       };
-      entry.ui = card(entry);
+      entry.ui = createRow(entry);
       entries.set(key, entry);
     }
     const entry = entries.get(key);
     entry.count++;
     entry.failed = Boolean(details.error);
-    entry.status = details.statusCode || "—";
-    if (
-      details.responseHeaders?.some(
-        (h) => h.name.toLowerCase() === "x-tt-logid" && h.value,
-      )
-    )
-      entry.ids++;
+    entry.status = details.error || details.statusCode || "—";
+    entry.logId = entry.failed
+      ? undefined
+      : details.responseHeaders?.find(
+          (h) => h.name.toLowerCase() === "x-tt-logid",
+        )?.value;
+    if (entry.logId) entry.ids++;
+    updateCopyTarget(entry);
     if (entries.size >= limit) stop("已达上限");
     schedule();
   }
@@ -190,7 +206,7 @@
     schedule();
   }
   function clear() {
-    for (const e of entries.values()) e.ui.label.remove();
+    for (const e of entries.values()) e.ui.row.remove();
     entries.clear();
     chosen.clear();
     $("#allowHosts").checked = false;
@@ -202,7 +218,7 @@
       currentWindow: true,
     });
     if (!dialog.open || !tab) return;
-    if (!reset && tab.id !== target) return stop("请返回原页或重新抓取");
+    if (!reset && tab.id !== target) return stop("请返回原页或点击清空");
     if (reset) {
       stop();
       clear();

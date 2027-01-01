@@ -64,7 +64,7 @@
       <div class="tools">
         <div class="bar">
           <strong id="captureState" role="status"></strong
-          ><button id="restart">重新抓取</button>
+          ><button id="restart" title="清空候选并在当前标签页继续抓取">清空</button>
         </div>
         <input
           type="search"
@@ -88,6 +88,19 @@
           </label>
         </div>
       </div>
+      <template id="candidate">
+        <div class="candidate">
+          <input type="checkbox" />
+          <button class="inspect" aria-expanded="false">
+            <span class="endpoint"><strong></strong></span>
+            <span class="facts"><small></small><span></span></span>
+          </button>
+          <div class="request-detail" hidden>
+            <span></span>
+            <button class="copy-id" aria-live="polite">复制 LogID</button>
+          </div>
+        </div>
+      </template>
       <div id="results"><p id="empty"></p></div>
       <div class="actions">
         <label id="extra" hidden
