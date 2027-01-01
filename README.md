@@ -1,32 +1,52 @@
 # Toolset
 
-个人自定义工具的 monorepo。仓库按“工具”组织，而不是按语言或交付形态组织；每个工具可以独立包含 Web、Chrome 扩展、Alfred Workflow、CLI 或后台服务。
+个人工具集合。仓库按面向用户的“交付单元”组织，而不是按编程语言、技术栈或
+单个功能组织。
 
-## 工具目录
+同一交付单元中的能力统一构建、统一版本、统一发布。例如 `otp` 和 `ts` 都属于
+`alfred-super-tools`，最终只发布一个 Alfred Workflow，而不是两个独立工具。
 
-| 工具 | 类型 | 说明 |
-| --- | --- | --- |
-| [`investment`](tools/investment) | Web、CLI | DCF 与 WACC 估值工具 |
-| [`alfred-chrome-history`](tools/alfred-chrome-history) | Alfred Workflow | 搜索 Chrome 历史记录 |
+## 工具索引
+
+| 交付单元 | 形态 | 当前能力 | 构建或使用入口 |
+| --- | --- | --- | --- |
+| [`alfred-super-tools`](tools/alfred-super-tools) | Alfred Workflow | TOTP、时间与时间戳转换 | `cd tools/alfred-super-tools && make dist` |
+| [`alfred-chrome-history`](tools/alfred-chrome-history) | Alfred Workflow | Chrome 历史记录搜索 | `cd tools/alfred-chrome-history && make dist` |
+| [`greplogid`](tools/greplogid) | Chrome 扩展 | 记录请求 LogID 并跳转 Argos | 在 Chrome 中加载该目录 |
+| [`investment`](tools/investment) | Web、CLI | DCF 与 WACC 估值 | 见工具 README |
+
+具体依赖、配置、平台限制和安装方法以各交付单元的 README 为准。
 
 ## 仓库结构
 
 ```text
 toolset/
-├── tools/                     # 可独立使用、构建和发布的工具
-│   ├── investment/
-│   └── alfred-chrome-history/
-├── docs/                      # monorepo 级设计与协作说明
-├── go.work                    # 本仓库中的 Go module 工作区
-├── .gitignore                 # 跨工具通用忽略规则
-└── README.md                  # 工具索引
+├── tools/
+│   ├── alfred-super-tools/     # OTP、时间转换等能力统一发布
+│   ├── alfred-chrome-history/  # Chrome 历史记录 Workflow
+│   ├── greplogid/              # Chrome 扩展
+│   └── investment/             # 估值工具
+├── docs/
+│   └── repository-structure.md # 目录、边界和扩展原则
+├── go.work                     # Go module 的本地工作区
+├── .gitignore                  # 跨工具通用忽略规则
+└── README.md                   # 仓库入口与工具索引
 ```
 
-结构原则及新增工具约定见 [`docs/repository-structure.md`](docs/repository-structure.md)。
+## 构建与发布边界
 
-## 基本约定
+- `tools/<slug>` 表示一个完整的用户产品或安装包，不要求只包含一种能力。
+- 同一安装入口、运行时和配置域下的能力，应放在同一交付单元统一构建发布。
+- 只有需要独立安装、独立版本或独立生命周期时，才创建新的 `tools/<slug>`。
+- 仓库包含 Alfred Workflow、Chrome 扩展和 Web/CLI 等不同形态，因此不强制用
+  一个根命令生成单一产物；每个交付单元提供自己的确定性构建入口。
+- `go.work` 只用于本地协调多个 Go module，不改变各交付单元的依赖和发布边界。
 
-- 每个工具放在 `tools/<slug>`，自行维护 README、依赖、构建和发布配置。
-- 工具之间默认不共享代码；只有出现两个以上稳定消费者时，才提取公共包。
-- 构建产物、密钥和本机配置不得提交。
-- 根目录只放跨工具配置，不为不同技术栈强行提供统一构建命令。
+更完整的判断规则见 [`docs/repository-structure.md`](docs/repository-structure.md)。
+
+## 通用约定
+
+- README 必须说明用途、平台要求、配置、构建、安装和产物位置。
+- 密钥通过环境变量或本机配置注入，不得写入源码、日志或发布包。
+- `bin/`、`build/`、`dist/`、`*.alfredworkflow` 等生成物不提交到 Git。
+- 工具之间默认不共享代码；出现多个稳定消费者后再提取公共包。

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>greplogid · 分组预览</title>
+<style>
+*{box-sizing:border-box}body{background:#eef2f7;color:#172841;font:13px/1.55 system-ui,sans-serif;margin:0;padding:22px 8px;--blue:#215ed5}
+main{max-width:100%;width:428px;margin:auto}button{font:inherit;color:var(--blue);cursor:pointer;border:0;border-radius:6px;background:none;padding:5px 7px}button:hover{background:#edf4ff}button:focus-visible{outline:2px solid var(--blue)}
+.flex,header,footer,article div{display:flex;align-items:center;gap:6px}.push{margin-left:auto}small,.muted{font-size:12px;color:#64758b}
+aside{background:white;border-radius:12px;overflow:hidden;border:1px solid #dce4ef;box-shadow:0 8px 28px #2038580d}
+header,section,article,footer{padding:9px 13px;border-bottom:1px solid #e5eaf1}header{font-size:12px}i{width:8px;height:8px;background:#0aaa79;border-radius:50%;box-shadow:0 0 0 4px #ddf7ed;margin:0 4px}
+nav,#chips{display:flex;flex-wrap:wrap;gap:5px}
+nav{margin:8px 0 10px;border-bottom:1px solid #e5eaf1;padding-bottom:5px;gap:3px}
+nav button{color:#52637c;border-radius:0;padding:6px 7px;border-bottom:2px solid transparent}
+nav [aria-selected=true]{color:var(--blue);font-weight:650;border-color:var(--blue);background:#f4f8ff;border-radius:5px 5px 0 0}
+#chips{margin:6px 0}#chips button{border:1px solid #dfe6ef;color:#536781;font-size:12px;border-radius:9px;padding:4px 8px}
+#chips [aria-pressed=true]{border-color:#abcaff;color:#194eaa;background:#eef5ff}
+footer{background:#f7f9fc}article{padding-block:10px}article small{font-variant-numeric:tabular-nums}article b{overflow-wrap:anywhere}em{font:600 11px monospace;color:#007954;background:#def7ed;padding:3px 5px;border-radius:4px}em.post,.blue{background:#e9f1ff;color:#215ed5;font-weight:600}article div+div{margin-top:6px;font-size:12px;color:#215ed5}u,.blue{text-decoration:none;padding:4px 6px;border-radius:5px}
+#controls{margin-bottom:12px;flex-wrap:wrap}#controls button{font-size:12px;color:#475a76}#controls [aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 4px #243d5e18}
+p{color:#61738d;font-size:12px;margin:12px 2px} [hidden]{display:none}
+</style>
+<main>
+<div class="flex" id="controls"><b>规则分组预览</b><button class="push" aria-pressed="true">428 px</button><button aria-pressed="false">320 px</button></div>
+<aside>
+<header><i></i><b>监听中</b><small>Fetch/XHR</small><button class="push muted" id="fold">规则 ⌃</button><span class="blue">发现请求</span></header>
+<section id="rules">
+<div class="flex"><b>qianchuan.jinritemai.com</b><small class="push">编辑域名</small></div>
+<nav role="tablist" aria-label="规则分组"></nav>
+<div role="tabpanel" id="panel">
+<div class="flex"><b>URL 路径</b><small id="num"></small><button class="push" id="all">全选</button><button id="none">全不选</button></div>
+<div id="chips"></div>
+</div>
+</section>
+<footer><b>请求记录</b><small id="count"></small><small class="push">全部方法 ⌄</small></footer>
+<div id="rows"></div>
+</aside>
+<p>试试切换业务组、点亮或熄灭路径，再切到 320 px 看换行效果。这里使用模拟数据，操作不会影响扩展。</p>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const names=['全部','计划','商品','素材','投放','未分组'];
+const paths=['修改计划','批量修改预算','调整 ROI','创建计划','计划列表 require','计划列表 optional','编创商品列表','计划商品列表','计划素材列表','视频素材','ad/ad-detail-plus','ad/ad-detail-basic','计划操作日志','StateQuery'];
+const groups=[paths.map((_,i)=>i),[0,1,2,3,4,5,12],[6,7],[8,9],[2,10,11],[13]];
+const hits=[13,6,4,10,8,7,2,12,0,5,9,11,3,1];
+const off=new Set();
+let active=0;
+const tabs=names.map((name,i)=>{
+ const tab=document.createElement('button');
+ tab.id='tab'+i;tab.textContent=name;tab.setAttribute('role','tab');tab.setAttribute('aria-controls','panel');
+ tab.onclick=()=>{active=i;render()};
+ tab.onkeydown=e=>{
+ const next={ArrowRight:(i+1)%names.length,ArrowLeft:(i+names.length-1)%names.length,Home:0,End:names.length-1}[e.key];
+ if(next===undefined)return;
+ e.preventDefault();tabs[next].focus();tabs[next].click();
+ };
+ $('nav').append(tab);return tab;
+});
+function render(){
+ tabs.forEach((t,i)=>{t.setAttribute('aria-selected',i===active);t.tabIndex=i===active?0:-1});
+ $('#panel').setAttribute('aria-labelledby',tabs[active].id);
+ const ids=groups[active], on=ids.filter(i=>!off.has(i));
+ $('#num').textContent=on.length+' / '+ids.length;
+ $('#chips').replaceChildren();
+ for(const i of ids){
+ const b=document.createElement('button');
+ b.textContent=(off.has(i)?'':'✓ ')+paths[i];b.setAttribute('aria-pressed',!off.has(i));
+ b.onclick=()=>{if(off.has(i))off.delete(i);else off.add(i);render();$('#chips').children[ids.indexOf(i)].focus()};
+ $('#chips').append(b);
+ }
+ $('#count').textContent=on.length+' / '+paths.length;
+ $('#rows').innerHTML=hits.filter(i=>on.includes(i)).map(i=>'<article><div><em class="'+(i%2?'post':'')+'">'+(i%2?'POST':'GET')+'</em><b>'+paths[i]+'</b><small class="push">200　'+(82+i*29)+' ms　21:01:'+String(40-hits.indexOf(i)).padStart(2,'0')+'</small></div><div><span class="blue">复制 LogID</span><u class="push">SimpleLog ↗</u><u>Argos ↗</u></div></article>').join('')||'<section>点亮路径即可显示记录</section>';
+}
+$('#all').onclick=()=>{groups[active].forEach(i=>off.delete(i));render()};
+$('#none').onclick=()=>{groups[active].forEach(i=>off.add(i));render()};
+$('#fold').onclick=()=>{const r=$('#rules');r.hidden=!r.hidden;$('#fold').textContent=r.hidden?names[active]+' ⌄':'规则 ⌃'};
+const sizes=document.querySelectorAll('#controls button');
+sizes.forEach(b=>b.onclick=()=>{$('main').style.width=parseInt(b.textContent)+'px';sizes.forEach(t=>t.setAttribute('aria-pressed',t===b))});
+render();
+</script>
+</html>

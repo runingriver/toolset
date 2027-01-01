@@ -1,44 +1,140 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <div class="container">
-    <div class="filter-section">
-      <h3>域名匹配</h3>
-      <div id="urlRulesContainer">
-        <div class="rule-row">
-          <input type="text" class="url-rule" placeholder="输入URL规则">
-          <button class="delete-rule">删除</button>
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HTTP LogID Monitor</title>
+  <link rel="stylesheet" href="styles.css" />
+  <body>
+    <header>
+      <strong><i></i>监听中</strong><span>Fetch/XHR</span>
+      <button id="fold" aria-controls="filters" aria-expanded="true">规则</button>
+      <button id="discover" aria-haspopup="dialog">发现请求</button>
+    </header>
+    <section id="filters">
+      <div class="rule-list">
+        <div class="bar">
+          <div id="hosts"></div>
+          <button id="domains">编辑域名</button>
+        </div>
+        <form id="domainForm" hidden>
+          <label
+            >域名关键词 · 每行一个，留空匹配所有域名<textarea
+              id="domainText"
+              rows="3"
+            ></textarea>
+          </label>
+          <button type="reset">取消</button
+          ><button class="primary">保存域名</button>
+        </form>
+        <div class="group-bar">
+          <div id="scope" role="tablist" aria-label="规则分组"></div>
+          <button id="newGroup" title="新建分组" aria-label="新建分组" aria-haspopup="dialog">＋</button>
+        </div>
+        <div id="groupPanel" role="tabpanel">
+          <div class="bar">
+            <h2>URL 路径</h2>
+            <span id="selected"></span><button id="all">全选</button
+            ><button id="none">全不选</button>
+          </div>
+          <div id="chips"></div>
+          <small id="hint" hidden>未配置路径，记录匹配域名下的全部 Fetch/XHR</small>
         </div>
       </div>
-      <div class="rules-buttons">
-        <button id="addRule">添加规则</button>
-        <button id="saveRules">保存规则</button>
+      <form id="editor" hidden>
+        <label
+          ><span id="prompt"></span
+          ><textarea rows="2" id="entry" spellcheck="false"></textarea>
+        </label>
+        <button type="reset">取消</button
+        ><button id="save" class="primary">添加</button>
+      </form>
+    </section>
+    <div class="bar listbar">
+      <h2>请求记录</h2>
+      <span id="count"></span>
+      <select id="method" aria-label="按 HTTP 方法筛选">
+        <option value="">全部方法</option>
+      </select>
+      <button id="clear">清空</button>
+    </div>
+    <main></main>
+    <aside hidden role="status">
+      <span></span><button hidden>撤销</button>
+    </aside>
+    <dialog id="discovery" aria-labelledby="discoveryTitle">
+      <div class="bar">
+        <button id="back">‹ 返回</button>
+        <h2 id="discoveryTitle">发现请求</h2>
+        <button id="restart" title="清空候选并在当前标签页继续抓取">清空</button>
       </div>
-      
-      <h3>URL路径匹配</h3>
-      <div id="keywordsContainer">
-        <div class="keyword-row">
-          <input type="text" class="keyword-rule" placeholder="输入关键字">
-          <button class="delete-keyword">删除</button>
+      <div class="tools">
+        <div class="bar capture-bar">
+          <strong id="captureState" role="status"></strong>
+          <button id="pause">暂停</button>
+          <small id="captureCount"></small>
+        </div>
+        <input
+          type="search"
+          id="search"
+          aria-label="搜索域名、路径或方法"
+          placeholder="搜索域名、路径或方法"
+          spellcheck="false"
+          autofocus
+        />
+        <div
+          class="bar discovery-filters"
+          role="group"
+          aria-label="发现请求筛选"
+        >
+          <label><input id="hasId" type="checkbox" checked />仅有 LogID</label>
+          <label><input id="newOnly" type="checkbox" checked />仅未监听</label>
+          <label
+            title="隐藏通过 Fetch/XHR 获取的脚本、样式、图片、字体和音视频等静态资源"
+          >
+            <input id="dataOnly" type="checkbox" checked />仅数据请求
+          </label>
         </div>
       </div>
-      <div class="rules-buttons">
-        <button id="addKeyword">添加规则</button>
-        <button id="saveKeywords">保存规则</button>
+      <template id="candidate">
+        <div class="candidate">
+          <input type="checkbox" />
+          <button class="inspect" aria-expanded="false">
+            <span class="endpoint"><strong></strong></span>
+            <span class="facts"><small></small><span></span></span>
+          </button>
+          <div class="request-detail" hidden>
+            <span></span>
+            <button class="copy-id" aria-live="polite">复制 LogID</button>
+          </div>
+        </div>
+      </template>
+      <div id="results"><p id="empty"></p></div>
+      <div class="actions">
+        <label id="extra" hidden
+          ><input id="allowHosts" type="checkbox" /><span></span
+        ></label>
+        <small id="summary"></small>
+        <div class="bar">
+          <button id="resetChoice">取消选择</button
+          ><button class="primary" id="importPaths">加入监听</button>
+        </div>
       </div>
-    </div>
-    <div class="requests-section">
-      <div class="requests-header">
-        <h3>请求列表</h3>
-        <button id="clearRequests" class="clear-btn">清空</button>
-      </div>
-      <div id="requestsList"></div>
-    </div>
-  </div>
-  <script src="popup.js"></script>
-</body>
-</html> 
+    </dialog>
+    <dialog id="groupDialog" aria-labelledby="groupTitle">
+      <form id="groupForm">
+        <h2 id="groupTitle">新建分组</h2>
+        <input id="groupName" aria-label="分组名称" placeholder="分组名称，如「计划管理」" maxlength="32" required autofocus />
+        <small>勾选本组路径，同一路径可加入多个组。</small>
+        <div id="members"></div>
+        <div class="bar">
+          <button type="button" id="removeGroup">删除分组</button>
+          <button type="button" id="cancelGroup">取消</button>
+          <button class="primary">保存</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="groups.js"></script>
+    <script src="popup.js"></script>
+    <script src="discovery.js"></script>
+  </body>
+</html>
